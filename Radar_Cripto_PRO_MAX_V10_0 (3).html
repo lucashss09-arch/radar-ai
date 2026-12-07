@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar Cripto PRO MAX V10.0 — BTC/USDT</title>
+<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#10141d;color:#e2e8f0;font-family:Arial,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 16px;background:#1b2230;border-bottom:1px solid #30394a}
+h1{font-size:18px;margin:0}.sub{font-size:11px;color:#9aa8ba;margin-top:4px}
+.status{display:flex;gap:7px;flex-wrap:wrap}.pill{padding:6px 9px;border-radius:6px;font-size:11px;font-weight:bold;background:#30394a}.good{background:#164b36;color:#a7f3d0}.bad{background:#512b32;color:#fecaca}.neutral{background:#30394a;color:#d5deea}
+main{padding:12px;max-width:1600px;margin:auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin-bottom:10px}
+.card,.panel{background:#1b2230;border:1px solid #30394a;border-radius:9px;padding:12px}.card small{display:block;color:#9aa8ba;font-size:11px;margin-bottom:7px}.card strong{font-size:18px;overflow-wrap:anywhere}
+.panel{margin-bottom:10px}.panel h2{font-size:14px;margin:0 0 11px}.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;align-items:end}
+label{display:block;color:#aab6c7;font-size:11px;margin-bottom:5px}input,select{width:100%;padding:9px;border-radius:6px;border:1px solid #465267;background:#111722;color:#fff}
+button{border:0;border-radius:6px;padding:10px 13px;background:#3268ed;color:white;font-weight:bold;cursor:pointer}button.secondary{background:#3b4659}button:disabled{opacity:.55;cursor:wait}
+#chart{height: min(62vh,620px);min-height:340px;width:100%}.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#signalState{font-size:19px;font-weight:800}.long{color:#34d399}.short{color:#fb7185}.waittext{color:#cbd5e1}
+.muted,.hint{color:#9aa8ba;font-size:11px;line-height:1.5}.switch{display:flex;align-items:center;gap:7px;font-size:12px;color:#cbd5e1}.switch input{width:auto}
+#signalHistory{max-height:210px;overflow:auto;margin:0;padding-left:20px;font-size:12px}#signalHistory li{padding:6px 0;border-bottom:1px solid #30394a}
+
+.diagnostic-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
+.diag-item{padding:9px;border:1px solid #39465a;border-radius:7px;background:#131b28;font-size:12px;line-height:1.45}
+.diag-item strong{display:block;margin-bottom:3px}
+.diag-ok{border-color:#176447}.diag-no{border-color:#75434a}
+.diag-neutral{border-color:#465267}
+.ai-output{white-space:pre-wrap;line-height:1.55;background:#131b28;border:1px solid #39465a;border-radius:8px;padding:11px;min-height:70px}
+.ai-tag{display:inline-block;padding:5px 8px;border-radius:6px;background:#30394a;font-size:11px;font-weight:bold}
+.ai-panel .formgrid{margin-top:9px}
+.volatility{display:inline-block;padding:5px 8px;border-radius:6px;font-size:11px;font-weight:bold;background:#30394a}
+@media(max-width:600px){header{align-items:flex-start}#chart{height:54vh;min-height:300px}.card strong{font-size:16px}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>📡 RADAR CRIPTO PRO MAX V10.0</h1><div class="sub">BTC/USDT • análise técnica em tempo real</div></div>
+ <div class="status">
+  <span id="connection" class="pill bad">Iniciando...</span>
+  <span id="marketBias" class="pill neutral">Tendência: --</span>
+  <span id="signalPill" class="pill neutral">Sinal: AGUARDANDO</span>
+ </div>
+</header>
+<main>
+ <section class="grid">
+  <div class="card"><small>BTC / USDT</small><strong id="lastPrice">--</strong></div>
+  <div class="card"><small>Variação da vela</small><strong id="candleChange">--</strong></div>
+  <div class="card"><small>RSI (14)</small><strong id="rsiValue">--</strong></div>
+  <div class="card"><small>EMA 50 / EMA 200</small><strong id="emaValues">--</strong></div>
+  <div class="card"><small>ATR (14)</small><strong id="atrValue">--</strong></div>
+  <div class="card"><small>Volume vs. média</small><strong id="volumeValue">--</strong></div>
+  <div class="card"><small>MACD / Sinal</small><strong id="macdValue">--</strong></div>
+  <div class="card"><small>Stoch RSI</small><strong id="stochValue">--</strong></div>
+  <div class="card"><small>Bollinger (20)</small><strong id="bbValue">--</strong></div>
+  <div class="card"><small>EMA 9 / EMA 21</small><strong id="emaFastValue">--</strong></div>
+ </section>
+
+ <section class="panel">
+  <h2>⚙️ Estratégia e alertas</h2>
+  <div class="formgrid">
+   <div><label for="symbol">Criptomoeda</label><select id="symbol"><option value="BTCUSDT">BTC / USDT</option><option value="ETHUSDT">ETH / USDT</option><option value="BNBUSDT">BNB / USDT</option><option value="SOLUSDT">SOL / USDT</option><option value="XRPUSDT">XRP / USDT</option><option value="ADAUSDT">ADA / USDT</option><option value="DOGEUSDT">DOGE / USDT</option></select></div>
+   <div><label for="timeframe">Período do gráfico</label><select id="timeframe"><option value="1m" selected>1 minuto</option><option value="5m">5 minutos</option><option value="15m">15 minutos</option><option value="1h">1 hora</option></select></div>
+   <div><label for="rsiLongMax">RSI máximo para LONG</label><input id="rsiLongMax" type="number" min="1" max="99" value="48"></div>
+   <div><label for="rsiShortMin">RSI mínimo para SHORT</label><input id="rsiShortMin" type="number" min="2" max="100" value="52"></div>
+   <div><label for="volumeFactor">Volume mínimo (x média, até 100x)</label><input id="volumeFactor" type="number" min="1" max="100" step=".1" value="1.2"></div>
+   <div><label for="riskReward">Alvo risco / retorno</label><select id="riskReward"><option value="2">1 : 2</option><option value="3" selected>1 : 3</option><option value="4">1 : 4</option></select></div>
+   <div><label for="cooldown">Intervalo entre sinais</label><select id="cooldown"><option value="3">3 velas</option><option value="5" selected>5 velas</option><option value="10">10 velas</option><option value="20">20 velas</option></select></div>
+  </div>
+  <div class="actions" style="margin-top:12px">
+   <label class="switch"><input id="soundOn" type="checkbox" checked> Som dos sinais</label>
+   <label class="switch"><input id="telegramOn" type="checkbox" checked> Alertas Telegram</label>
+   <button id="applySettings">Aplicar configurações</button>
+  </div>
+  <p class="hint">LONG e SHORT são sinais indicativos. Os parâmetros podem ser ajustados; valide primeiro em simulação.</p>
+ </section>
+
+ <section class="panel">
+  <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
+   <div><div class="muted">LEITURA ATUAL DO MERCADO</div><div id="signalState" class="waittext">Aguardando dados...</div><div id="signalReason" class="hint">O sistema precisa carregar o histórico para calcular os indicadores.</div></div>
+   <div class="actions"><button id="reconnect" class="secondary">Reconectar</button></div>
+  </div>
+ </section>
+
+ <section class="panel">
+  <h2>🧠 Diagnóstico inteligente V10.0</h2>
+  <div class="actions" style="margin-bottom:10px">
+   <span class="muted">Volatilidade atual:</span>
+   <strong id="volatilityState" class="volatility">Calculando...</strong>
+   <span class="muted" id="atrPercent">ATR: --</span>
+  </div>
+  <p id="diagnosticSummary" class="hint">Aguardando dados suficientes para avaliar os critérios.</p>
+  <div id="diagnosticGrid" class="diagnostic-grid">
+   <div class="diag-item diag-neutral">Os critérios aparecerão aqui após o carregamento do mercado.</div>
+  </div>
+  <p class="hint">O diagnóstico mostra quais filtros estão aprovados ou pendentes. Não prevê o mercado nem garante que uma operação será lucrativa.</p>
+ </section>
+
+ <section class="panel ai-panel">
+  <h2>🤖 Radar AI — inteligência híbrida V10.0</h2>
+  <div class="actions">
+   <span class="ai-tag" id="localAiStatus">IA interna: pronta</span>
+   <span class="ai-tag" id="onlineAiStatus">IA online: não configurada</span>
+  </div>
+  <p class="hint">A IA interna analisa os indicadores carregados no navegador. A IA online é opcional e precisa de um endpoint HTTPS próprio no servidor; nunca coloque uma chave secreta neste arquivo HTML.</p>
+  <label for="aiEndpoint">Endpoint seguro da sua IA online (opcional)</label>
+  <input id="aiEndpoint" type="url" placeholder="https://seu-servidor.com/api/radar-analysis">
+  <div class="actions" style="margin-top:9px">
+   <button id="runLocalAI" class="secondary">Analisar com IA interna</button>
+   <button id="runOnlineAI">Consultar IA online</button>
+  </div>
+  <p class="hint">Contrato esperado do endpoint: receber JSON com símbolo, período, indicadores, sinal e critérios; responder JSON com os campos "analysis", "bias", "confidence" e "risks". A chave do provedor deve ficar somente no servidor.</p>
+  <h3 style="font-size:12px;margin:13px 0 7px">Análise da IA interna</h3>
+  <div id="localAiOutput" class="ai-output">Aguardando dados de mercado para gerar análise.</div>
+  <h3 style="font-size:12px;margin:13px 0 7px">Resposta da IA online</h3>
+  <div id="onlineAiOutput" class="ai-output">Configure um endpoint seguro para ativar a análise online.</div>
+ </section>
+
+ <section class="panel">
+  <h2>🧪 Simulador e backtest histórico</h2>
+  <div class="formgrid">
+   <div><label for="riskPct">Risco hipotético por operação (%)</label><input id="riskPct" type="number" min="0.1" max="5" step="0.1" value="1"></div>
+   <div><label for="feePct">Taxa por lado (%)</label><input id="feePct" type="number" min="0" max="1" step="0.01" value="0.1"></div>
+   <div><label for="slippagePct">Slippage por lado (%)</label><input id="slippagePct" type="number" min="0" max="1" step="0.01" value="0.05"></div>
+   <div><label for="historyBars">Velas para testar</label><select id="historyBars"><option value="500">500 velas</option><option value="1000" selected>1.000 velas</option></select></div>
+  </div>
+  <div class="actions" style="margin-top:12px"><button id="runBacktest">Executar backtest</button><span id="backtestStatus" class="hint">Simulação usa dados históricos carregados da Binance.</span></div>
+  <div class="grid" style="margin-top:12px">
+   <div class="card"><small>Operações testadas</small><strong id="btTrades">--</strong></div>
+   <div class="card"><small>Taxa de acerto</small><strong id="btWin">--</strong></div>
+   <div class="card"><small>Resultado hipotético</small><strong id="btPnl">--</strong></div>
+   <div class="card"><small>Rebaixamento máximo</small><strong id="btDd">--</strong></div>
+  </div>
+  <p class="hint">O backtest é uma estimativa, não previsão. Entrada na abertura da vela seguinte; stop é considerado primeiro se stop e alvo forem tocados na mesma vela. Inclui taxa e slippage configuradas, mas não reproduz perfeitamente liquidez, latência ou execução real.</p>
+ </section>
+
+ <section class="panel">
+  <h2>📈 Gráfico — candles, EMA 9/21/50/200</h2>
+  <div id="chart"></div>
+ </section>
+
+ <section class="panel">
+  <h2>📲 Conexão Telegram</h2>
+  <div class="formgrid">
+   <div><label for="telegramToken">Token do bot (novo token)</label><input id="telegramToken" type="password" autocomplete="new-password" spellcheck="false" placeholder="Token do BotFather"></div>
+   <div><label for="telegramChat">Chat ID</label><input id="telegramChat" inputmode="numeric" autocomplete="off" placeholder="Seu Chat ID"></div>
+   <div class="actions"><button id="testTelegram">Testar Telegram</button><button id="clearTelegram" class="secondary">Limpar</button></div>
+  </div>
+  <div id="message" class="hint" role="status" style="margin-top:9px">Conectando à Binance...</div>
+  <p class="hint">O token é enviado diretamente à API do Telegram pelo navegador e não é salvo pelo Radar. Não compartilhe o arquivo com o token preenchido. Para segurança, revogue qualquer token que já tenha sido exposto.</p>
+ </section>
+
+ <section class="panel">
+  <h2>🧾 Histórico de sinais desta sessão</h2>
+  <ol id="signalHistory"><li class="muted">Nenhum sinal até agora.</li></ol>
+  <div class="actions" style="margin-top:10px"><button id="clearHistory" class="secondary">Limpar histórico</button></div>
+ </section>
+ <p class="hint">Ferramenta educacional e experimental. Não executa ordens, não garante resultados e não substitui gestão de risco. Taxas, slippage e volatilidade podem alterar resultados. Use conta demo antes de operar.</p>
+</main>
+<script>
+(() => {
+'use strict';
+
+let SYMBOL='BTCUSDT';
+let interval=document.getElementById('timeframe').value;
+let history=[], chart, candleSeries, ema9Series, ema21Series, ema50Series, ema200Series;
+let socket=null, reconnectTimer=null, priceLines=[], lastSignalTime=null, lastSignalIndex=-Infinity, lastClosedTime=null;
+let resizeObserver=null, reconnectAttempts=0;
+const $=id=>document.getElementById(id);
+const n=v=>Number.parseFloat(v);
+const fmt=v=>Number.isFinite(v)?'$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'--';
+const restUrl=()=>`https://api.binance.com/api/v3/klines?symbol=${SYMBOL}&interval=${interval}&limit=1000`;
+const wsUrl=()=>`wss://stream.binance.com:9443/ws/${SYMBOL.toLowerCase()}@kline_${interval}`;
+function message(t){$('message').textContent=t}
+function connection(t,ok){$('connection').textContent=t;$('connection').className=`pill ${ok?'good':'bad'}`}
+function ema(values,period){
+ if(values.length<period)return null;
+ const k=2/(period+1);let x=values.slice(0,period).reduce((a,b)=>a+b,0)/period;
+ for(let i=period;i<values.length;i++)x=(values[i]-x)*k+x;
+ return x;
+}
+function emaArray(values,period){
+ if(values.length<period)return [];
+ const k=2/(period+1);let x=values.slice(0,period).reduce((a,b)=>a+b,0)/period;
+ const out=Array(period-1).fill(null);out.push(x);
+ for(let i=period;i<values.length;i++){x=(values[i]-x)*k+x;out.push(x)}
+ return out;
+}
+function rsi(values,p=14){
+ if(values.length<=p)return null;
+ let g=0,l=0;
+ for(let i=1;i<=p;i++){const d=values[i]-values[i-1];g+=Math.max(d,0);l+=Math.max(-d,0)}
+ g/=p;l/=p;
+ for(let i=p+1;i<values.length;i++){const d=values[i]-values[i-1];g=(g*(p-1)+Math.max(d,0))/p;l=(l*(p-1)+Math.max(-d,0))/p}
+ if(l===0)return g===0?50:100;
+ return 100-100/(1+g/l);
+}
+function rsiArray(values,p=14){
+ const out=Array(values.length).fill(null);
+ if(values.length<=p)return out;
+ let g=0,l=0;
+ for(let i=1;i<=p;i++){const d=values[i]-values[i-1];g+=Math.max(d,0);l+=Math.max(-d,0)}
+ g/=p;l/=p;out[p]=l===0?(g===0?50:100):100-100/(1+g/l);
+ for(let i=p+1;i<values.length;i++){
+  const d=values[i]-values[i-1];g=(g*(p-1)+Math.max(d,0))/p;l=(l*(p-1)+Math.max(-d,0))/p;
+  out[i]=l===0?(g===0?50:100):100-100/(1+g/l);
+ }
+ return out;
+}
+function atr(candles,p=14){
+ if(candles.length<=p)return null;
+ const tr=[];
+ for(let i=1;i<candles.length;i++){const c=candles[i],prev=candles[i-1];tr.push(Math.max(c.high-c.low,Math.abs(c.high-prev.close),Math.abs(c.low-prev.close)))}
+ let a=tr.slice(0,p).reduce((x,y)=>x+y,0)/p;
+ for(let i=p;i<tr.length;i++)a=(a*(p-1)+tr[i])/p;
+ return a;
+}
+function macd(values){
+ if(values.length<35)return null;
+ const a=emaArray(values,12),b=emaArray(values,26);
+ const line=values.map((_,i)=>a[i]===null||b[i]===null?null:a[i]-b[i]);
+ const valid=line.filter(v=>v!==null),sigValid=emaArray(valid,9);
+ const signal=Array(values.length).fill(null);let j=0;
+ for(let i=0;i<line.length;i++)if(line[i]!==null)signal[i]=sigValid[j++];
+ const last=line.length-1;
+ return {line:line[last],signal:signal[last],hist:line[last]-signal[last]};
+}
+function bollinger(values,p=20,mult=2){
+ if(values.length<p)return null;
+ const slice=values.slice(-p),mean=slice.reduce((a,b)=>a+b,0)/p;
+ const variance=slice.reduce((a,b)=>a+(b-mean)**2,0)/p,sd=Math.sqrt(variance);
+ return {mid:mean,upper:mean+mult*sd,lower:mean-mult*sd};
+}
+function stochRsi(values,p=14){
+ const rsis=rsiArray(values,p),valid=rsis.filter(v=>v!==null);
+ if(valid.length<p)return null;
+ const window=valid.slice(-p),lo=Math.min(...window),hi=Math.max(...window);
+ return hi===lo?50:(valid[valid.length-1]-lo)/(hi-lo)*100;
+}
+function settings(){
+ const longMax=Number($('rsiLongMax').value),shortMin=Number($('rsiShortMin').value),
+ volumeFactor=Number($('volumeFactor').value),reward=Number($('riskReward').value),cooldown=Number($('cooldown').value);
+ if(!(longMax>1&&longMax<shortMin&&shortMin<100&&volumeFactor>=1&&volumeFactor<=100&&[2,3,4].includes(reward)&&[3,5,10,20].includes(cooldown)))
+  throw Error('Configuração inválida. RSI LONG deve ser menor que RSI SHORT; volume entre 1 e 100.');
+ return {longMax,shortMin,volumeFactor,reward,cooldown};
+}
+function protection(entry,stop,target,side){
+ if(candleSeries)priceLines.forEach(x=>candleSeries.removePriceLine(x));priceLines=[];
+ if(!candleSeries)return;
+ priceLines.push(candleSeries.createPriceLine({price:entry,color:'#60a5fa',lineWidth:2,axisLabelVisible:true,title:'ENTRADA '+side}));
+ priceLines.push(candleSeries.createPriceLine({price:stop,color:'#fb7185',lineWidth:2,lineStyle:2,axisLabelVisible:true,title:'STOP'}));
+ priceLines.push(candleSeries.createPriceLine({price:target,color:'#34d399',lineWidth:2,lineStyle:2,axisLabelVisible:true,title:'ALVO'}));
+}
+function sound(){
+ if(!$('soundOn').checked)return;
+ try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=760;g.gain.value=.06;o.start();o.stop(c.currentTime+.22);o.onended=()=>c.close()}catch(e){}
+}
+function addHistory(side,entry,stop,target,rv){
+ const list=$('signalHistory');if(list.querySelector('.muted'))list.innerHTML='';
+ const li=document.createElement('li');li.className=side==='LONG'?'long':'short';
+ li.textContent=`${new Date().toLocaleString('pt-BR')} — ${side} | Entrada ${fmt(entry)} | Stop ${fmt(stop)} | Alvo ${fmt(target)} | RSI ${rv.toFixed(1)}`;
+ list.prepend(li);while(list.children.length>30)list.lastChild.remove();
+}
+async function telegram(text){
+ if(!$('telegramOn').checked)return false;
+ const token=$('telegramToken').value.trim(),chat=$('telegramChat').value.trim();
+ if(!token||!chat)return false;
+ const res=await fetch(`https://api.telegram.org/bot${token}/sendMessage`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chat,text})});
+ const data=await res.json();if(!res.ok||!data.ok)throw Error(data.description||'Erro no Telegram');
+ return true;
+}
+function calculate(candles){
+ const closes=candles.map(c=>c.close),vols=candles.map(c=>c.volume),last=candles[candles.length-1];
+ const e9=ema(closes,9),e21=ema(closes,21),e50=ema(closes,50),e200=ema(closes,200);
+ const rv=rsi(closes),av=atr(candles),mc=macd(closes),bb=bollinger(closes),st=stochRsi(closes);
+ const avgVol=vols.slice(-21,-1).reduce((a,b)=>a+b,0)/20,volRatio=avgVol?last.volume/avgVol:0;
+ return {last,closes,e9,e21,e50,e200,rv,av,mc,bb,st,volRatio};
+}
+
+function renderDiagnostics(items, summary, atrValue, price){
+ const grid=$('diagnosticGrid');
+ grid.innerHTML='';
+ for(const item of items){
+  const el=document.createElement('div');
+  el.className='diag-item '+(item.ok?'diag-ok':'diag-no');
+  const title=document.createElement('strong');
+  title.textContent=(item.ok?'✓ ':'• ')+item.title;
+  const detail=document.createElement('span');
+  detail.textContent=item.detail;
+  el.append(title,detail);grid.appendChild(el);
+ }
+ $('diagnosticSummary').textContent=summary;
+ const pct=price>0?atrValue/price*100:0;
+ $('atrPercent').textContent='ATR: '+(Number.isFinite(pct)?pct.toFixed(3)+'%':'--');
+ let regime='MODERADA';
+ if(pct<0.25)regime='BAIXA';
+ else if(pct>0.9)regime='ALTA';
+ $('volatilityState').textContent=regime;
+ $('volatilityState').style.color=regime==='ALTA'?'#fca5a5':regime==='BAIXA'?'#93c5fd':'#fcd34d';
+}
+
+
+function internalAI(d,checks,state,reason){
+ const passed=checks.filter(x=>x.ok).length,total=checks.length;
+ const atrPct=d.last.close>0?d.av/d.last.close*100:0;
+ const regime=atrPct<0.25?'baixa':atrPct>0.9?'alta':'moderada';
+ const direction=state==='POSSÍVEL LONG'?'compradora':state==='POSSÍVEL SHORT'?'vendedora':'indefinida';
+ const pending=checks.filter(x=>!x.ok).map(x=>x.title);
+ const volumeLine='Volume relativo: '+d.volRatio.toFixed(2)+'x; filtro configurado em '+$('volumeFactor').value+'x.';
+ const advice=state==='AGUARDANDO'
+  ?'Sem confirmação completa. Evite tratar a ausência de sinal como oportunidade; aguarde novos candles.'
+  :'Há um conjunto de filtros alinhados, mas o sinal é indicativo e precisa ser validado no backtest e no risco da operação.';
+ const output=[
+  'LEITURA INTERNA DO RADAR',
+  'Ativo: '+SYMBOL+' | Período: '+interval,
+  'Viés técnico: '+direction+' | Confirmações: '+passed+'/'+total,
+  'Volatilidade estimada pelo ATR: '+regime+' ('+atrPct.toFixed(3)+'% do preço).',
+  volumeLine,
+  pending.length?'Filtros pendentes: '+pending.join(', ')+'.':'Todos os filtros avaliados foram aprovados.',
+  'Estado: '+state+'. '+reason,
+  advice,
+  'Limitação: análise baseada em regras e indicadores; não é aprendizado autônomo nem previsão garantida.'
+ ].join('\n');
+ $('localAiOutput').textContent=output;
+ $('localAiStatus').textContent='IA interna: atualizada';
+ return {symbol:SYMBOL,interval,price:d.last.close,rsi:d.rv,atr:d.av,atrPercent:atrPct,volumeRatio:d.volRatio,macdHistogram:d.mc.hist,ema9:d.e9,ema21:d.e21,ema50:d.e50,ema200:d.e200,stochRsi:d.st,signal:state,reason,checks};
+}
+async function runOnlineAI(){
+ const endpoint=$('aiEndpoint').value.trim();
+ if(!endpoint){$('onlineAiOutput').textContent='Informe o endereço HTTPS do seu servidor de IA. Não cole API key aqui.';return}
+ let url;
+ try{url=new URL(endpoint)}catch(e){$('onlineAiOutput').textContent='Endereço inválido.';return}
+ if(url.protocol!=='https:'){$('onlineAiOutput').textContent='Por segurança, o endpoint precisa usar HTTPS.';return}
+ if(!lastAnalysisPayload){$('onlineAiOutput').textContent='Aguardando os dados e indicadores do mercado.';return}
+ $('runOnlineAI').disabled=true;$('onlineAiStatus').textContent='IA online: consultando...';
+ $('onlineAiOutput').textContent='Enviando somente dados técnicos ao seu servidor seguro...';
+ try{
+  const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:'Radar Cripto PRO MAX V10.0',...lastAnalysisPayload})});
+  if(!res.ok)throw Error('Servidor respondeu HTTP '+res.status);
+  const data=await res.json();
+  const analysis=typeof data.analysis==='string'?data.analysis:'Análise recebida.';
+  const bias=typeof data.bias==='string'?data.bias:'não informado';
+  const confidence=Number.isFinite(Number(data.confidence))?String(data.confidence):'não informada';
+  const risks=typeof data.risks==='string'?data.risks:Array.isArray(data.risks)?data.risks.join(', '):'não informados';
+  $('onlineAiOutput').textContent='Viés: '+bias+'\nConfiança declarada pelo serviço: '+confidence+'\nRiscos: '+risks+'\n\n'+analysis+'\n\nA confiança é fornecida pelo seu serviço e não representa probabilidade comprovada de lucro.';
+  $('onlineAiStatus').textContent='IA online: resposta recebida';
+ }catch(e){
+  $('onlineAiOutput').textContent='Não foi possível consultar a IA online: '+e.message+'. Verifique se o endpoint está ativo, permite CORS e segue o formato JSON indicado.';
+  $('onlineAiStatus').textContent='IA online: erro de conexão';
+ }finally{$('runOnlineAI').disabled=false}
+}
+let lastAnalysisPayload=null;
+
+function analyze(closed,ts){
+ if(history.length<220){$('signalState').textContent='CARREGANDO HISTÓRICO';$('signalReason').textContent='O Radar precisa de pelo menos 220 velas para calcular todos os indicadores.';return;}
+ let cfg;try{cfg=settings()}catch(e){message(e.message);return}
+ const d=calculate(history);
+ if([d.e9,d.e21,d.e50,d.e200,d.rv,d.av,d.mc?.hist,d.bb?.mid,d.st].some(v=>v===null||v===undefined||!Number.isFinite(v)))return;
+ const bullish=d.last.close>d.last.open,bearish=d.last.close<d.last.open;
+ const trendUp=d.last.close>d.e200&&d.e50>d.e200&&d.e9>d.e21;
+ const trendDown=d.last.close<d.e200&&d.e50<d.e200&&d.e9<d.e21;
+ const volOk=d.volRatio>=cfg.volumeFactor;
+ const longOk=trendUp&&d.rv>30&&d.rv<cfg.longMax&&d.mc.hist>0&&bullish&&volOk&&d.last.close>d.bb.mid&&d.st<85;
+ const shortOk=trendDown&&d.rv>cfg.shortMin&&d.rv<70&&d.mc.hist<0&&bearish&&volOk&&d.last.close<d.bb.mid&&d.st>15;
+ $('lastPrice').textContent=fmt(d.last.close);$('lastPrice').previousElementSibling.textContent=SYMBOL.replace('USDT',' / USDT');
+ $('candleChange').textContent=((d.last.close/d.last.open-1)*100).toFixed(3)+'%';$('candleChange').className=d.last.close>=d.last.open?'long':'short';
+ $('rsiValue').textContent=d.rv.toFixed(1);$('emaValues').textContent=`${fmt(d.e50)} / ${fmt(d.e200)}`;
+ $('atrValue').textContent=fmt(d.av);$('volumeValue').textContent=d.volRatio.toFixed(2)+'x';
+ $('macdValue').textContent=`${d.mc.line.toFixed(2)} / ${d.mc.signal.toFixed(2)}`;
+ $('stochValue').textContent=d.st.toFixed(1);
+ $('bbValue').textContent=`${fmt(d.bb.lower)} – ${fmt(d.bb.upper)}`;
+ $('emaFastValue').textContent=`${fmt(d.e9)} / ${fmt(d.e21)}`;
+ $('marketBias').textContent='Tendência: '+(trendUp?'ALTA':trendDown?'BAIXA':'LATERAL');
+ $('marketBias').className='pill '+(trendUp?'good':trendDown?'bad':'neutral');
+ let state='AGUARDANDO',reason='Nenhuma direção reuniu todos os critérios.';
+ const direction=trendUp?'LONG':trendDown?'SHORT':'NEUTRA';
+ const checks=[
+  {title:'Tendência',ok:trendUp||trendDown,detail:trendUp?'Tendência de alta confirmada pelas médias.':trendDown?'Tendência de baixa confirmada pelas médias.':'Sem alinhamento das EMAs 9, 21, 50 e 200.'},
+  {title:'RSI',ok:trendUp?(d.rv>30&&d.rv<cfg.longMax):(trendDown?(d.rv>cfg.shortMin&&d.rv<70):false),detail:'RSI atual: '+d.rv.toFixed(1)+'; LONG exige abaixo de '+cfg.longMax+' e SHORT acima de '+cfg.shortMin+'.'},
+  {title:'MACD',ok:trendUp?d.mc.hist>0:(trendDown?d.mc.hist<0:false),detail:'Histograma MACD: '+d.mc.hist.toFixed(4)+'; precisa acompanhar a direção.'},
+  {title:'Candle',ok:trendUp?bullish:(trendDown?bearish:false),detail:bullish?'Última vela está compradora.':bearish?'Última vela está vendedora.':'Última vela não tem direção definida.'},
+  {title:'Volume',ok:volOk,detail:'Volume '+d.volRatio.toFixed(2)+'x a média; mínimo configurado: '+cfg.volumeFactor.toFixed(1)+'x.'},
+  {title:'Bandas de Bollinger',ok:trendUp?d.last.close>d.bb.mid:(trendDown?d.last.close<d.bb.mid:false),detail:trendUp?'Preço precisa ficar acima da linha central.':trendDown?'Preço precisa ficar abaixo da linha central.':'Aguardando uma tendência definida.'},
+  {title:'Stoch RSI',ok:trendUp?d.st<85:(trendDown?d.st>15:false),detail:'Stoch RSI atual: '+d.st.toFixed(1)+'.'}
+ ];
+ if(longOk){state='POSSÍVEL LONG';reason='Todos os filtros de compra foram aprovados.'}
+ else if(shortOk){state='POSSÍVEL SHORT';reason='Todos os filtros de venda foram aprovados.'}
+ else {
+  const pending=checks.filter(x=>!x.ok).map(x=>x.title);
+  reason='Faltam confirmações: '+pending.join(', ')+'.';
+ }
+ renderDiagnostics(checks,reason,d.av,d.last.close);
+ lastAnalysisPayload=internalAI(d,checks,state,reason);
+ $('signalState').textContent=state;$('signalState').className=longOk?'long':shortOk?'short':'waittext';$('signalReason').textContent=reason;
+ $('signalPill').textContent='Sinal: '+(longOk?'LONG':shortOk?'SHORT':'AGUARDANDO');
+ $('signalPill').className='pill '+(longOk?'good':shortOk?'bad':'neutral');
+ const closes=d.closes;
+ if(ema9Series&&ema21Series&&ema50Series&&ema200Series){
+  ema9Series.setData(toLine(emaArray(closes,9)));ema21Series.setData(toLine(emaArray(closes,21)));
+  ema50Series.setData(toLine(emaArray(closes,50)));ema200Series.setData(toLine(emaArray(closes,200)));
+ }
+ const candleIndex=history.length-1;
+ if(!closed||(!longOk&&!shortOk)||lastSignalTime===ts||candleIndex-lastSignalIndex<cfg.cooldown)return;
+ lastSignalTime=ts;lastSignalIndex=candleIndex;
+ const side=longOk?'LONG':'SHORT',entry=d.last.close,stop=side==='LONG'?entry-d.av*1.5:entry+d.av*1.5;
+ const target=side==='LONG'?entry+d.av*1.5*cfg.reward:entry-d.av*1.5*cfg.reward;
+ protection(entry,stop,target,side);addHistory(side,entry,stop,target,d.rv);sound();
+ const alert=`🚨 RADAR CRIPTO PRO MAX V10.0 — ${side}\nPar: ${SYMBOL}\nPeríodo: ${interval}\nEntrada indicativa: ${fmt(entry)}\nStop Loss: ${fmt(stop)}\nTake Profit: ${fmt(target)}\nRSI: ${d.rv.toFixed(1)} | MACD hist.: ${d.mc.hist.toFixed(4)}\nEMA 50: ${fmt(d.e50)} | EMA 200: ${fmt(d.e200)}\nVolume: ${d.volRatio.toFixed(2)}x`;
+ telegram(alert).then(sent=>message(sent?'Sinal calculado e enviado ao Telegram.':'Sinal calculado; Telegram não configurado ou alertas desativados.')).catch(e=>message('Sinal calculado; falha no Telegram: '+e.message));
+}
+function toLine(values){
+ const out=[];for(let i=0;i<values.length;i++)if(values[i]!==null&&history[i])out.push({time:history[i].time,value:values[i]});
+ return out;
+}
+function runBacktest(){
+ const bars=history.slice(-Math.min(history.length,Number($('historyBars').value)));
+ const risk=Number($('riskPct').value),fee=Number($('feePct').value)/100,slip=Number($('slippagePct').value)/100;
+ if(bars.length<240){$('backtestStatus').textContent='Histórico insuficiente. Aguarde carregar pelo menos 240 velas.';return}
+ if(!(risk>0&&risk<=5&&fee>=0&&fee<=.01&&slip>=0&&slip<=.01)){$('backtestStatus').textContent='Confira risco (até 5%), taxa e slippage (até 1% por lado).';return}
+ const cfg=settings();let equity=100,peak=100,maxDD=0,nextAllowed=220;const trades=[];
+ for(let i=220;i<bars.length-1;i++){
+  if(i<nextAllowed)continue;
+  const sample=bars.slice(0,i+1),d=calculate(sample);
+  if(!d.mc||!d.bb||d.st===null||d.rv===null||d.av===null)continue;
+  const up=d.last.close>d.e200&&d.e50>d.e200&&d.e9>d.e21;
+  const down=d.last.close<d.e200&&d.e50<d.e200&&d.e9<d.e21;
+  const long=up&&d.rv>30&&d.rv<cfg.longMax&&d.mc.hist>0&&d.last.close>d.last.open&&d.volRatio>=cfg.volumeFactor&&d.last.close>d.bb.mid&&d.st<85;
+  const short=down&&d.rv>cfg.shortMin&&d.rv<70&&d.mc.hist<0&&d.last.close<d.last.open&&d.volRatio>=cfg.volumeFactor&&d.last.close<d.bb.mid&&d.st>15;
+  const side=long?'LONG':short?'SHORT':null;if(!side)continue;
+  const next=bars[i+1],entry=next.open*(side==='LONG'?1+slip:1-slip);
+  const stop=side==='LONG'?entry-d.av*1.5:entry+d.av*1.5;
+  const target=side==='LONG'?entry+d.av*1.5*cfg.reward:entry-d.av*1.5*cfg.reward;
+  let exit=entry,exitIndex=bars.length-1,outcome='OPEN';
+  for(let j=i+1;j<bars.length;j++){
+   const b=bars[j],hitStop=side==='LONG'?b.low<=stop:b.high>=stop,hitTarget=side==='LONG'?b.high>=target:b.low<=target;
+   if(hitStop||hitTarget){
+    // Regra conservadora: se stop e alvo aparecem na mesma vela, conta o stop primeiro.
+    if(hitStop){exit=stop*(side==='LONG'?1-slip:1+slip);outcome='LOSS'}
+    else{exit=target*(side==='LONG'?1-slip:1+slip);outcome='WIN'}
+    exitIndex=j;break;
+   }
+  }
+  if(outcome==='OPEN'){const last=bars[bars.length-1];exit=last.close*(side==='LONG'?1-slip:1+slip);outcome='CLOSED_AT_END'}
+  const gross=side==='LONG'?(exit-entry)/entry:(entry-exit)/entry;
+  const net=gross-2*fee;
+  const stopDistance=Math.abs(entry-stop)/entry;
+  const accountReturn=(net/stopDistance)*(risk/100);
+  equity*=Math.max(0,1+accountReturn);peak=Math.max(peak,equity);
+  maxDD=Math.max(maxDD,peak>0?(peak-equity)/peak*100:0);
+  trades.push({outcome,accountReturn});
+  nextAllowed=exitIndex+cfg.cooldown;
+  if(outcome==='CLOSED_AT_END')break;
+ }
+ const wins=trades.filter(t=>t.outcome==='WIN').length,losses=trades.filter(t=>t.outcome==='LOSS').length;
+ const rate=trades.length?wins/trades.length*100:0,pnl=equity-100;
+ $('btTrades').textContent=String(trades.length);
+ $('btWin').textContent=trades.length?rate.toFixed(1)+'%':'--';
+ $('btPnl').textContent=trades.length?(pnl>=0?'+':'')+pnl.toFixed(2)+'%':'--';
+ $('btPnl').className=pnl>=0?'long':'short';
+ $('btDd').textContent=trades.length?maxDD.toFixed(2)+'%':'--';
+ $('backtestStatus').textContent=trades.length?`${wins} vencedoras • ${losses} perdedoras • ${trades.length-wins-losses} encerrada no fim do histórico • ${bars.length} velas • saldo inicial hipotético: 100`:'Nenhuma operação encontrada com estes filtros.';
+}
+function initChart(){
+ if(!window.LightweightCharts){
+  $('chart').innerHTML='<div class="hint" style="padding:14px">Biblioteca do gráfico indisponível. Os indicadores e a conexão podem continuar funcionando; conecte-se à internet e recarregue para habilitar o gráfico.</div>';
+  chart=null;candleSeries=null;return;
+ }
+ chart=LightweightCharts.createChart($('chart'),{width:$('chart').clientWidth,height:$('chart').clientHeight,layout:{background:{color:'#1b2230'},textColor:'#cbd5e1'},grid:{vertLines:{color:'#30394a'},horzLines:{color:'#30394a'}},timeScale:{timeVisible:true,secondsVisible:false},rightPriceScale:{borderColor:'#30394a'},crosshair:{mode:LightweightCharts.CrosshairMode.Normal}});
+ candleSeries=chart.addCandlestickSeries({upColor:'#26a69a',downColor:'#ef5350',borderVisible:false,wickUpColor:'#26a69a',wickDownColor:'#ef5350'});
+ ema9Series=chart.addLineSeries({color:'#f97316',lineWidth:1,title:'EMA 9'});
+ ema21Series=chart.addLineSeries({color:'#a78bfa',lineWidth:1,title:'EMA 21'});
+ ema50Series=chart.addLineSeries({color:'#fbbf24',lineWidth:1,title:'EMA 50'});
+ ema200Series=chart.addLineSeries({color:'#60a5fa',lineWidth:2,title:'EMA 200'});
+ if(window.ResizeObserver){resizeObserver=new ResizeObserver(es=>{const r=es[0].contentRect;chart.applyOptions({width:Math.floor(r.width),height:Math.floor(r.height)})});resizeObserver.observe($('chart'))}
+ else window.addEventListener('resize',()=>chart.applyOptions({width:$('chart').clientWidth,height:$('chart').clientHeight}));
+}
+async function loadHistory(){
+ const res=await fetch(restUrl());if(!res.ok)throw Error('Binance HTTP '+res.status);
+ const rows=await res.json();
+ history=rows.map(d=>({time:Math.floor(d[0]/1000),open:n(d[1]),high:n(d[2]),low:n(d[3]),close:n(d[4]),volume:n(d[5])}));
+ if(candleSeries){candleSeries.setData(history);chart.timeScale().fitContent()}analyze(false,0);
+}
+function closeSocket(){clearTimeout(reconnectTimer);if(socket){socket.onclose=null;socket.close();socket=null}}
+function connect(){
+ closeSocket();socket=new WebSocket(wsUrl());
+ socket.onopen=()=>{reconnectAttempts=0;connection('Binance conectada',true)};
+ socket.onmessage=e=>{
+  try{
+   const data=JSON.parse(e.data),k=data.k;if(!k)return;
+   const c={time:Math.floor(k.t/1000),open:n(k.o),high:n(k.h),low:n(k.l),close:n(k.c),volume:n(k.v)};
+   if(candleSeries)candleSeries.update(c);
+   const idx=history.findIndex(x=>x.time===c.time);
+   if(idx>=0)history[idx]=c;else history.push(c);
+   history.sort((a,b)=>a.time-b.time);
+   if(history.length>1000)history=history.slice(-1000);
+   if(k.x&&lastClosedTime!==k.t){lastClosedTime=k.t;analyze(true,k.t)}else analyze(false,k.t);
+  }catch(err){message('Erro ao processar atualização: '+err.message)}
+ };
+ socket.onerror=()=>connection('Falha na conexão',false);
+ socket.onclose=()=>{
+  connection('Reconectando...',false);reconnectAttempts++;
+  const delay=Math.min(30000,2000*Math.pow(1.5,Math.min(reconnectAttempts,6)));
+  reconnectTimer=setTimeout(connect,delay);
+ };
+}
+async function restart(){
+ try{
+  closeSocket();history=[];lastSignalTime=null;lastSignalIndex=-Infinity;lastClosedTime=null;
+  if(candleSeries)priceLines.forEach(x=>candleSeries.removePriceLine(x));priceLines=[];
+  connection('Carregando...',false);await loadHistory();connect();
+  message('Dados carregados. Monitorando '+SYMBOL+' em '+interval+'.');
+ }catch(e){connection('Desconectado',false);message('Não foi possível iniciar: '+e.message)}
+}
+$('applySettings').onclick=()=>{
+ try{settings();interval=$('timeframe').value;SYMBOL=$('symbol').value;
+  document.querySelector('header .sub').textContent=SYMBOL.replace('USDT',' / USDT')+' • análise técnica em tempo real';restart()
+ }catch(e){message(e.message)}
+};
+$('reconnect').onclick=restart;
+$('runLocalAI').onclick=()=>{if(lastAnalysisPayload){$('localAiOutput').textContent='Análise interna atualizada automaticamente a cada cálculo de mercado.'}else{$('localAiOutput').textContent='Aguardando pelo menos 220 candles e indicadores válidos.'}};
+$('runOnlineAI').onclick=runOnlineAI;
+$('runBacktest').onclick=()=>{try{runBacktest()}catch(e){$('backtestStatus').textContent='Não foi possível executar: '+e.message}};
+$('testTelegram').onclick=async()=>{try{const sent=await telegram('✅ Radar Cripto PRO MAX V10.0: teste de conexão.');message(sent?'Teste do Telegram enviado.':'Ative os alertas e informe token e Chat ID.')}catch(e){message('Falha no teste do Telegram: '+e.message)}};
+$('clearTelegram').onclick=()=>{$('telegramToken').value='';$('telegramChat').value='';message('Campos do Telegram limpos.')};
+$('clearHistory').onclick=()=>{$('signalHistory').innerHTML='<li class="muted">Histórico limpo.</li>'};
+(async()=>{try{initChart();await restart()}catch(e){connection('Erro ao iniciar',false);message(e.message)}})();
+})();
+</script>
+</body>
+</html>
